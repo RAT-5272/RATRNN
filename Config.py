@@ -13,7 +13,7 @@ class Config:
 	Global or general configuration settings
 	"""
 	# Base model
-	BASE_MODEL: str = "Qwen/Qwen3-4B-Instruct-2507"
+	BASE_MODEL: str = "Qwen/Qwen3-8B"
 
 	# Save paths
 	MODEL_SAVE_PATH: str = os.path.expanduser("~/RATRNN/Model") # ~/RATRNN/Model, to enable fast loading
@@ -25,20 +25,24 @@ class Config:
 	LOAD_IN_4BIT: bool = True # QLoRA bit mode (4 / 8)
 	LOAD_IN_8BIT: bool = False
 
+	# Paged optimizer states can move between VRAM and system RAM under memory pressure.
+	USE_RAM_OFFLOAD: bool = True
+	WARN_ON_RAM_OFFLOAD: bool = True
+
 	# System
-	SEED: int = 52
+	SEED: int = 42
 
 @dataclass(frozen=True)
 class TrainingConfig:
 	"""
 	Settings purely used in the trainer
 	"""
-	MAX_SEQ_LENGTH: int = 1024
+	MAX_SEQ_LENGTH: int = 16384
 	LABEL_SMOOTHING: float = 0.03
 
 	# LoRA config
-	LORA_R: int = 16
-	LORA_ALPHA: int = 32
+	LORA_R: int = 32
+	LORA_ALPHA: int = 64
 	LORA_DROPOUT: float = 0.0
 
 	LORA_TARGET_MODULES: tuple[str, ...] = (
@@ -174,7 +178,7 @@ Stage1 = StageConfig(
 	},
 	TOKEN_DECAY_RATE = 0,
 
-	LR= 2e-4,
+	LR= 1e-4,
 	EPOCHS = 1
 )
 
@@ -185,12 +189,12 @@ Stage2 = StageConfig(
 	MAX_LENGTH_BIAS = 0.7,
 	TARGET_SAMPLES_PER_MESSAGE = 3,
 
-	DATASET_SCALE = 1,
+	DATASET_SCALE = 0.001,
 
 	ABSOLUTE_DATASET_CONTENTS = {
 		"AllUserMessages": 0.02,
 		"MyMessages": 1,
-		"FineTuning": 1
+		"FineTuning": 2
 	},
 	RELATIVE_DATASET_CONTENTS = {
 		"AllUserMessages": 0,
@@ -207,7 +211,7 @@ Stage2 = StageConfig(
 	},
 	TOKEN_DECAY_RATE = 0,
 
-	LR= 1e-4,
+	LR= 2e-5,
 	EPOCHS = 1
 )
 
@@ -240,6 +244,6 @@ Stage3 = StageConfig(
 	},
 	TOKEN_DECAY_RATE = 0,
 
-	LR= 1e-4,
-	EPOCHS = 1
+	LR= 6e-5,
+	EPOCHS = 2
 )

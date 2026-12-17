@@ -269,6 +269,11 @@ def CreateTrainingSamples(Messages: dict, TrainingConfig: StageConfig, LoadCache
 						"role": "system",
 						"content": Message["Message"]
 					})
+				elif Message["Username"] == "RATRNN_user":
+					ProcessedMessageHistory.append({
+						"role": "user",
+						"content": Message["Message"]
+					})
 				else:
 					if Message["Username"] == PredictSenderUsername:
 						ProcessedMessageHistory.append({

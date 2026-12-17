@@ -6,7 +6,7 @@ def TrainingLoop():
 	from Model import Train, LoadModel
 	from TrainingData.DatasetBuilder import BuildDataset, PrintDatasetStats
 
-	TRAINING_STAGES = [Config.Stage1, Config.Stage2, Config.Stage3]
+	TRAINING_STAGES = [Config.Stage2, Config.Stage3]
 
 	Model, Tokenizer = LoadModel(BaseModel = True)
 
@@ -18,11 +18,11 @@ def TrainingLoop():
 	for StageConfig in TRAINING_STAGES:
 
 		# Format all the messages into conversations (samples)
-		Samples = TrainingDataParser.CreateTrainingSamples(MessageData, StageConfig, BotUsername = "binguslord8060", )
+		Samples = TrainingDataParser.CreateTrainingSamples(MessageData, StageConfig, BotUsername = "rat_5272", )
 
 		# Tokenize all samples, force system prompt to top, apply custom token weights, etc..
 		Dataset = BuildDataset(Samples, Tokenizer)
-		#PrintDatasetStats(Dataset)
+		PrintDatasetStats(Dataset)
 		del Samples
 
 		# Run the training for this stage, and then save when it's done
@@ -52,7 +52,7 @@ Welcome to RAT RNN!
   1 - Train
   2 - Chat""")
 
-		Choice = input()
+		Choice = input().lower().strip()
 
 		if Choice in ["1", "2"]:
 			break

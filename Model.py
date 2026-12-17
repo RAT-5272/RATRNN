@@ -1,6 +1,11 @@
 import os
+os.environ.setdefault("UNSLOTH_CE_LOSS_TARGET_GB", "0.125")
+
 import torch
 import Config
+import shutil
+import subprocess
+import tempfile
 
 from unsloth import FastLanguageModel
 from datasets import Dataset
@@ -52,6 +57,15 @@ def LoadModel(BaseModel = False, Checkpoint = False, FinishedModel = False):
 			
 			random_state = CFG.SEED,
 		)
+
+		#Model.config._attn_implementation = "sdpa"
+		#Model.config.attn_implementation = "sdpa"
+
+		
+
+		print("\n\n\n\n")
+		print(Model.config._attn_implementation)
+		print("\n\n\n\n")
 
 		return Model, Tokenizer
 	
@@ -116,6 +130,8 @@ def Train(Model, Tokenizer, Dataset: Dataset, StageConfig: Config.StageConfig):
 	OutputDir = os.path.join(CFG.CHECKPOINT_SAVE_PATH, StageConfig.NAME)
 	os.makedirs(OutputDir, exist_ok=True)
 
+	Optimizer = "paged_adamw_8bit" if CFG.USE_RAM_OFFLOAD else "adamw_8bit"
+
 	Trainer = SFTTrainer(
 		model = Model,
 		tokenizer = Tokenizer,
@@ -124,7 +140,7 @@ def Train(Model, Tokenizer, Dataset: Dataset, StageConfig: Config.StageConfig):
 
 		max_seq_length = TCFG.MAX_SEQ_LENGTH,
 
-		packing = True,
+		packing = False,
 
 		args = TrainingArguments(
 			output_dir = OutputDir,
@@ -140,7 +156,7 @@ def Train(Model, Tokenizer, Dataset: Dataset, StageConfig: Config.StageConfig):
 
 			logging_steps = 5,
 
-			optim = "paged_adamw_8bit",
+			optim = Optimizer,
 			warmup_steps = 80,
 
 			save_strategy = "no",
@@ -157,20 +173,44 @@ def Train(Model, Tokenizer, Dataset: Dataset, StageConfig: Config.StageConfig):
 	print(type(Trainer.args).__module__)
 	Trainer.train()
 
-	# Save the final model for this stage
-	OutputDir = os.path.join(CFG.MODEL_SAVE_PATH, StageConfig.NAME)
-	os.makedirs(OutputDir, exist_ok=True)
-
 	# TODO - Make the print prettier
 
 	print("THE TRAINING FOR THIS STAGE HAS ENDED")
 
-	Model.save_pretrained_merged(
-		OutputDir,
-		Tokenizer,
-		save_method="merged_16bit",
-	)
-
-	print("Final model saved to:", OutputDir)
+	# Save the final model for this stage
+	SaveAndMergeLoraToEXL2(Model, Tokenizer, Bits = 4, ModelName = StageConfig.NAME)
 
 	return Model
+
+def SaveAndMergeLoraToEXL2(Model, Tokenizer, Bits: float = 4, ExLlamaConverterPath: str = "exllamav2/convert.py", ModelName: str = "None"):
+	TempDir = tempfile.mkdtemp(prefix="merged_model_")
+
+	try:
+		print("Saving merged FP16 model...")
+
+		Model.save_pretrained_merged(
+			TempDir,
+			Tokenizer,
+			save_method="merged_16bit",
+		)
+
+		print("Converting to EXL2...")
+
+		OutputDir = os.path.join(CFG.MODEL_SAVE_PATH, ModelName)
+		os.makedirs(OutputDir, exist_ok=True)
+
+		subprocess.run(
+			[
+				"Venv/bin/python",
+				ExLlamaConverterPath,
+				"-i", TempDir,
+				"-o", OutputDir,
+				"-b", str(Bits),
+			],
+			check=True,
+		)
+
+		print("EXL2 model saved to:", OutputDir)
+
+	finally:
+		shutil.rmtree(TempDir, ignore_errors=True)

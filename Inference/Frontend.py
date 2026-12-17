@@ -82,11 +82,13 @@ class InferenceManager():
 
 		return ConversationID
 	
-	def QueueRequest(Self):
-		"""Adds a generation request to the priority queue, returns the generated output from the AI as a text streamer"""
+	def QueueRequest(Self, ReturnStreamer = False):
+		"""Adds a generation request to the priority queue, returns the generated output from the AI as a text streamer or as a string"""
 
 		
 		pass
-
+	
+	def __AddRequestToQueue(Self):
+		pass
 	
 		
